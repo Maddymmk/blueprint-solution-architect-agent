@@ -18,7 +18,7 @@ An AI copilot for solution engineers. Paste a customer discovery-call transcript
 After a discovery call, a solution engineer spends hours turning notes into an architecture, a sizing estimate and a follow-up. Blueprint drafts all of it in about 90 seconds, and keeps every design decision traceable to what the customer actually said.
 
 ## How it works
-
+![Blueprint architecture](docs/architecture.png)
 ```
 Browser (static/index.html)
    │  POST /analyze  { transcript }
