@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Blueprint — discovery call to OCI architecture</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+html,body{margin:0;background:#0A1A2E;min-height:100%;}
+.bp-root{
+  --bp-ground:#0A1A2E; --bp-ground-2:#0C2138; --bp-panel:#0F2238; --bp-panel-2:#0C1E34;
+  --bp-line:#1B3650; --bp-line-strong:#2C5277;
+  --bp-draw:#7FB2D9; --bp-draw-bright:#A9D2EE;
+  --bp-text:#E7EFF7; --bp-muted:#8CA3BA; --bp-faint:#5C778F;
+  --bp-accent:#F0334E; --bp-amber:#E6B450;
+  --cat-ingest:#2FD6C6; --cat-ai:#B98BFF; --cat-data:#5B9DF9; --cat-edge:#F4B740; --cat-compute:#3DD68C; --cat-actor:#90A6BC;
+  --font-d:'Space Grotesk',system-ui,sans-serif; --font-m:'JetBrains Mono',ui-monospace,monospace;
+  font-family:var(--font-d); color:var(--bp-text); background:var(--bp-ground);
+  min-height:100vh; width:100%; box-sizing:border-box; position:relative;
+  -webkit-font-smoothing:antialiased;
+}
+.bp-root *{box-sizing:border-box;}
+.bp-grid-bg{position:absolute; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(rgba(127,178,217,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(127,178,217,.05) 1px,transparent 1px);
+  background-size:26px 26px;}
+.bp-root::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:radial-gradient(1100px 600px at 78% -8%, rgba(91,157,249,.10), transparent 60%),radial-gradient(900px 600px at 8% 6%, rgba(240,51,78,.06), transparent 55%);}
+.bp-root ::selection{background:rgba(240,51,78,.3);}
+
+.bp-eyebrow{font-family:var(--font-m); font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--bp-faint); margin-bottom:7px;}
+.bp-wordmark{font-family:var(--font-d); font-weight:700; letter-spacing:-.02em; font-size:40px; color:#fff; line-height:1;}
+.bp-wordmark.sm{font-size:20px;}
+.bp-dot{color:var(--bp-accent); text-shadow:0 0 14px rgba(240,51,78,.55);}
+
+/* INPUT */
+.bp-input-wrap{position:relative; z-index:1; max-width:760px; margin:0 auto; padding:64px 22px 80px;}
+.bp-hero{margin-bottom:30px;}
+.bp-tagline{font-size:30px; font-weight:600; letter-spacing:-.02em; line-height:1.15; margin:22px 0 12px; max-width:560px;}
+.bp-credit{font-family:var(--font-m); font-size:11.5px; color:var(--bp-faint); letter-spacing:.04em;}
+.bp-feats{display:flex; flex-wrap:wrap; gap:10px; margin:20px 0 0;}
+.bp-brand{display:flex; align-items:center; gap:14px;}
+.bp-logomark{width:54px; height:54px; display:block; flex:none;}
+.bp-logomark.sm{width:26px; height:26px;}
+.bp-feat{display:inline-flex; gap:8px; align-items:center; font-family:var(--font-m); font-size:11.5px; color:var(--bp-muted); border:1px solid var(--bp-line-strong); border-radius:999px; padding:6px 13px;}
+.bp-feat-dot{width:7px; height:7px; border-radius:50%;}
+.bp-card{background:linear-gradient(180deg,var(--bp-panel),var(--bp-panel-2)); border:1px solid var(--bp-line-strong); border-radius:14px; padding:24px; margin-top:26px;}
+.bp-field-label{display:block; font-family:var(--font-m); font-size:12px; letter-spacing:.04em; color:var(--bp-muted); margin-bottom:11px;}
+.bp-textarea{width:100%; min-height:184px; resize:vertical; background:var(--bp-ground); border:1px solid var(--bp-line-strong); border-radius:9px;
+  color:var(--bp-text); font-family:var(--font-m); font-size:13px; line-height:1.65; padding:15px; outline:none;}
+.bp-textarea:focus{border-color:var(--bp-draw); box-shadow:0 0 0 3px rgba(127,178,217,.12);}
+.bp-textarea::placeholder{color:var(--bp-faint);}
+.bp-samples{display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:16px 0 22px;}
+.bp-samples-label{font-family:var(--font-m); font-size:11px; color:var(--bp-faint); letter-spacing:.06em; margin-right:4px;}
+.bp-sample-chip{background:transparent; border:1px solid var(--bp-line-strong); border-radius:999px; padding:7px 14px; color:var(--bp-muted);
+  font-family:var(--font-d); font-size:13px; font-weight:500; cursor:pointer; transition:.16s; display:inline-flex; gap:8px; align-items:center;}
+.bp-sample-chip em{font-family:var(--font-m); font-style:normal; font-size:10px; color:var(--bp-faint); letter-spacing:.04em;}
+.bp-sample-chip:hover{border-color:var(--bp-draw); color:var(--bp-text);}
+.bp-sample-chip.on{border-color:var(--bp-accent); color:#fff; background:rgba(240,51,78,.08);}
+.bp-sample-chip.on em{color:var(--bp-draw);}
+.bp-actions{display:flex;}
+.bp-btn-primary{background:linear-gradient(135deg,#F0334E,#FF5E73); color:#fff; border:none; border-radius:9px; padding:14px 26px; font-family:var(--font-d);
+  font-size:15px; font-weight:600; cursor:pointer; transition:.18s; letter-spacing:-.01em; box-shadow:0 6px 20px -8px rgba(240,51,78,.6);}
+.bp-btn-primary:hover{filter:brightness(1.08); transform:translateY(-1px); box-shadow:0 10px 26px -8px rgba(240,51,78,.7);}
+
+/* DRAFTING */
+.bp-drafting{position:relative; min-height:520px; display:flex; align-items:center; justify-content:center; padding:60px 20px;}
+.bp-draft-inner{position:relative; z-index:1; text-align:left;}
+.bp-draft-steps{margin-top:30px; display:flex; flex-direction:column; gap:13px;}
+.bp-draft-step{font-family:var(--font-m); font-size:14px; color:var(--bp-faint); letter-spacing:.02em; display:flex; gap:12px; align-items:center; transition:.3s;}
+.bp-draft-step.done{color:var(--bp-muted);}
+.bp-draft-step.live{color:#fff;}
+.bp-draft-tick{width:16px; display:inline-block; color:var(--bp-draw);}
+.bp-draft-step.live .bp-draft-tick{color:var(--bp-accent); animation:bp-blink 1s steps(2) infinite;}
+@keyframes bp-blink{50%{opacity:.25;}}
+
+/* RESULT */
+.bp-result{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:22px 20px 80px;}
+.bp-bar{display:flex; align-items:center; gap:14px; padding:6px 0 18px; border-bottom:1px solid var(--bp-line-strong); margin-bottom:22px;}
+.bp-bar-mid{flex:1; display:flex; flex-direction:column; gap:2px;}
+.bp-bar-co{font-weight:600; font-size:16px; letter-spacing:-.01em;}
+.bp-bar-meta{font-family:var(--font-m); font-size:11px; color:var(--bp-faint); letter-spacing:.03em;}
+.bp-btn-ghost{background:transparent; border:1px solid var(--bp-line-strong); color:var(--bp-muted); border-radius:8px; padding:9px 14px;
+  font-family:var(--font-d); font-size:13px; font-weight:500; cursor:pointer; transition:.16s; white-space:nowrap;}
+.bp-btn-ghost:hover{border-color:var(--bp-draw); color:var(--bp-text);}
+.bp-btn-walk{border-color:rgba(127,178,217,.4); color:var(--bp-draw);}
+.bp-btn-walk:hover{border-color:var(--bp-draw); background:rgba(127,178,217,.08);}
+
+.bp-context{margin-bottom:22px;}
+.bp-context p{margin:0 0 16px; font-size:15px; line-height:1.6; color:var(--bp-muted); max-width:880px;}
+.bp-reqs{display:flex; flex-wrap:wrap; gap:9px;}
+.bp-req{display:inline-flex; align-items:center; gap:9px; background:var(--bp-panel); border:1px solid var(--bp-line-strong); border-radius:7px;
+  padding:8px 13px 8px 9px; color:var(--bp-text); font-family:var(--font-d); font-size:13px; cursor:pointer; transition:.16s;}
+.bp-req-id{font-family:var(--font-m); font-size:11px; font-weight:600; color:var(--bp-ground); background:var(--bp-draw); border-radius:4px; padding:2px 6px;}
+.bp-req:hover{border-color:var(--bp-draw);}
+.bp-req.on{border-color:var(--bp-accent); box-shadow:0 0 0 1px rgba(240,51,78,.3);}
+.bp-req.on .bp-req-id{background:var(--bp-accent); color:#fff;}
+
+/* STAGE */
+.bp-stage{display:grid; grid-template-columns:1fr 340px; gap:18px; margin-bottom:18px;}
+.bp-canvas{position:relative; background:var(--bp-ground-2); border:1px solid var(--bp-line-strong); border-radius:12px; padding:8px; overflow:hidden;
+  background-image:linear-gradient(rgba(127,178,217,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(127,178,217,.045) 1px,transparent 1px);
+  background-size:24px 24px;}
+.bp-titleblock{position:absolute; right:14px; bottom:12px; display:flex; flex-direction:column; align-items:flex-end; gap:2px; z-index:2; pointer-events:none;}
+.bp-titleblock span{font-family:var(--font-m); font-size:9.5px; letter-spacing:.12em; color:var(--bp-faint); text-transform:uppercase;}
+.bp-svg{width:100%; height:auto; display:block;}
+
+.bp-region{fill:rgba(127,178,217,.035); stroke:var(--bp-line-strong); stroke-width:1; stroke-dasharray:6 5;}
+.bp-region-tab{fill:var(--bp-ground); stroke:var(--bp-line-strong); stroke-width:1;}
+.bp-region-label{font-family:var(--font-m); font-size:9px; letter-spacing:.13em; fill:var(--bp-draw); text-transform:uppercase;}
+
+.bp-node-cat{font-family:var(--font-m); font-size:8.5px; letter-spacing:.18em; fill:var(--bp-faint);}
+.bp-node-name{font-family:var(--font-d); font-size:12px; font-weight:600; fill:var(--bp-text);}
+.bp-node-sub{font-family:var(--font-m); font-size:9px; fill:var(--bp-muted);}
+.bp-node-cost{font-family:var(--font-m); font-size:11px; font-weight:600; fill:var(--bp-draw);}
+.nicon{color:var(--bp-draw);}
+.bp-node{transition:transform .16s ease;}
+.bp-node .nbox{transition:stroke .16s ease, filter .16s ease;}
+.bp-node:hover .nbox,.bp-node:focus .nbox{stroke:var(--bp-draw); filter:drop-shadow(0 0 6px rgba(127,178,217,.4));}
+.bp-node:focus{outline:none;}
+.bp-node .nhalo{opacity:0;}
+.bp-edge-label{font-family:var(--font-m); font-size:9px; fill:var(--bp-muted); letter-spacing:.04em;}
+.bp-flow{pointer-events:none; fill:var(--bp-draw);}
+
+/* category colors (service tiers) */
+.bp-node.cat-ingest .nbar,.bp-node.cat-ingest .ncost{fill:var(--cat-ingest);} .bp-node.cat-ingest .nicon{color:var(--cat-ingest);}
+.bp-node.cat-ai .nbar,.bp-node.cat-ai .ncost{fill:var(--cat-ai);} .bp-node.cat-ai .nicon{color:var(--cat-ai);}
+.bp-node.cat-data .nbar,.bp-node.cat-data .ncost{fill:var(--cat-data);} .bp-node.cat-data .nicon{color:var(--cat-data);}
+.bp-node.cat-edge .nbar,.bp-node.cat-edge .ncost{fill:var(--cat-edge);} .bp-node.cat-edge .nicon{color:var(--cat-edge);}
+.bp-node.cat-compute .nbar,.bp-node.cat-compute .ncost{fill:var(--cat-compute);} .bp-node.cat-compute .nicon{color:var(--cat-compute);}
+.bp-node.cat-actor .nicon{color:var(--cat-actor);}
+.flow-ingest{fill:var(--cat-ingest);} .flow-ai{fill:var(--cat-ai);} .flow-data{fill:var(--cat-data);} .flow-edge{fill:var(--cat-edge);} .flow-compute{fill:var(--cat-compute);} .flow-actor{fill:var(--cat-actor);}
+
+/* active / hot overrides (kept after category rules so they win) */
+.bp-node.active .nhalo{opacity:1;}
+.bp-node.active .nbox{stroke:var(--bp-accent); stroke-width:1.8; filter:drop-shadow(0 0 8px rgba(240,51,78,.5));}
+.bp-node.active .nbar,.bp-node.active .ncost{fill:var(--bp-accent);}
+.bp-node.active .nicon{color:var(--bp-accent);}
+.bp-edge{stroke-dasharray:1; stroke-dashoffset:1; animation:bp-draw .6s ease forwards;}
+.bp-edge.ehot{stroke:var(--bp-accent); stroke-width:2.4; stroke-opacity:1; filter:drop-shadow(0 0 4px rgba(240,51,78,.5));}
+.bp-flow.fhot{fill:var(--bp-accent);}
+@keyframes bp-draw{from{stroke-dashoffset:1;}to{stroke-dashoffset:0;}}
+.bp-pop{opacity:0; transform-box:fill-box; transform-origin:center; animation:bp-pop .42s cubic-bezier(.2,.8,.2,1) forwards;}
+@keyframes bp-pop{from{opacity:0; transform:translateY(7px) scale(.96);}to{opacity:1; transform:translateY(0) scale(1);}}
+.bp-fade{opacity:0; animation:bp-fadein .5s ease forwards;}
+@keyframes bp-fadein{to{opacity:1;}}
+
+/* LEGEND */
+.bp-legend{display:flex; flex-wrap:wrap; gap:18px; align-items:center; margin:0 0 24px; padding:11px 16px; background:var(--bp-panel); border:1px solid var(--bp-line-strong); border-radius:10px;}
+.bp-legend-lab{font-family:var(--font-m); font-size:9.5px; letter-spacing:.16em; color:var(--bp-faint); text-transform:uppercase;}
+.bp-leg{display:inline-flex; align-items:center; gap:7px; font-family:var(--font-m); font-size:11px; letter-spacing:.06em; color:var(--bp-muted);}
+.bp-leg-dot{width:9px; height:9px; border-radius:2px;}
+
+/* CALLOUT */
+.bp-callout{background:linear-gradient(180deg,var(--bp-panel),var(--bp-panel-2)); border:1px solid var(--bp-line-strong); border-radius:12px; padding:18px; align-self:start; position:sticky; top:14px;}
+.bp-callout-empty{display:flex; flex-direction:column; justify-content:center; min-height:200px;}
+.bp-empty-copy{font-size:14px; line-height:1.6; color:var(--bp-muted); margin:0;}
+.bp-empty-hint{font-family:var(--font-m); font-size:11px; color:var(--bp-faint); margin-top:14px; letter-spacing:.02em;}
+.bp-callout-head{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:14px;}
+.bp-callout-title{font-size:19px; font-weight:600; letter-spacing:-.01em; margin-top:3px;}
+.bp-callout-tag{display:inline-flex; align-items:center; gap:6px;}
+.bp-callout-swatch{width:8px; height:8px; border-radius:2px; display:inline-block;}
+.bp-x{background:transparent; border:none; color:var(--bp-faint); cursor:pointer; font-size:14px; padding:2px 4px;}
+.bp-x:hover{color:var(--bp-text);}
+.bp-callout-meta{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px;}
+.bp-pill{font-family:var(--font-m); font-size:11px; font-weight:600; color:var(--bp-draw); border:1px solid var(--bp-line-strong); border-radius:6px; padding:4px 9px;}
+.bp-pill-r{color:var(--bp-accent); border-color:rgba(240,51,78,.35);}
+.bp-callout-block{margin-bottom:15px;}
+.bp-callout-label{font-family:var(--font-m); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--bp-faint); margin-bottom:6px;}
+.bp-callout-text{font-size:13.5px; line-height:1.58; color:var(--bp-text); margin:0;}
+.bp-mono-text{font-family:var(--font-m); font-size:12px; color:var(--bp-muted);}
+.bp-quote{margin:0; padding:11px 13px; background:var(--bp-ground); border-left:2px solid var(--bp-accent); border-radius:0 7px 7px 0; position:relative; font-size:13px; line-height:1.55; color:var(--bp-text); font-style:italic;}
+.bp-quote+.bp-quote{margin-top:8px;}
+.bp-quote-mark{color:var(--bp-accent); font-size:18px; font-weight:700; margin-right:2px;}
+.bp-quote-foot{font-family:var(--font-m); font-size:10px; color:var(--bp-faint); font-style:normal; margin-top:7px; letter-spacing:.03em;}
+
+/* LOWER */
+.bp-lower{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+.bp-lower-col{display:flex; flex-direction:column; gap:18px;}
+.bp-section{background:linear-gradient(180deg,var(--bp-panel),var(--bp-panel-2)); border:1px solid var(--bp-line-strong); border-radius:12px; padding:18px 20px;}
+.bp-section-head{display:flex; align-items:center; gap:11px; margin-bottom:15px;}
+.bp-section-head h3{font-size:15px; font-weight:600; margin:0; flex:1; letter-spacing:-.01em;}
+.bp-section-num{font-family:var(--font-m); font-size:11px; color:var(--bp-faint); letter-spacing:.1em;}
+
+.bp-bom-row{display:grid; grid-template-columns:10px 1fr auto; gap:4px 12px; padding:9px 0; border-bottom:1px solid var(--bp-line); align-items:center;}
+.bp-bom-swatch{width:8px; height:8px; border-radius:2px; grid-row:1;}
+.bp-bom-name{font-size:13.5px; font-weight:500;}
+.bp-bom-sub{font-family:var(--font-m); font-size:10.5px; color:var(--bp-faint); grid-column:2;}
+.bp-bom-cost{font-family:var(--font-m); font-size:13px; color:var(--bp-draw); grid-row:1; grid-column:3; align-self:center;}
+.bp-bom-total{display:flex; justify-content:space-between; align-items:baseline; padding:14px 0 6px; font-size:14px; font-weight:600;}
+.bp-bom-total span:last-child{font-family:var(--font-m); font-size:17px;}
+.bp-over{color:var(--bp-amber);}
+.bp-under{color:var(--cat-compute);}
+.bp-faint{color:var(--bp-faint); font-family:var(--font-m);}
+.bp-budget{margin-top:8px;}
+.bp-budget-bar{height:7px; background:var(--bp-ground); border-radius:4px; overflow:hidden; position:relative;}
+.bp-budget-fill{height:100%; border-radius:4px; transition:width .9s cubic-bezier(.3,.8,.3,1);}
+.bp-budget-cap{display:flex; justify-content:space-between; margin-top:7px; font-family:var(--font-m); font-size:11px; color:var(--bp-muted);}
+
+.bp-obj-list{display:flex; flex-direction:column; gap:13px;}
+.bp-obj{border:1px solid var(--bp-line); border-radius:9px; padding:13px; transition:.16s;}
+.bp-obj:hover{border-color:var(--bp-line-strong);}
+.bp-obj-head{display:flex; align-items:center; gap:9px; margin-bottom:6px;}
+.bp-obj-mark{color:var(--bp-accent); font-size:12px;}
+.bp-obj-concern{font-weight:600; font-size:13.5px;}
+.bp-obj-rebuttal{font-size:13px; line-height:1.55; color:var(--bp-muted); margin:0 0 7px;}
+.bp-trace-link{background:transparent; border:none; color:var(--bp-draw); font-family:var(--font-m); font-size:11px; cursor:pointer; padding:0; letter-spacing:.02em;}
+.bp-trace-link:hover{color:var(--bp-draw-bright); text-decoration:underline;}
+
+.bp-copy{background:transparent; border:1px solid var(--bp-line-strong); color:var(--bp-muted); border-radius:6px; padding:5px 12px;
+  font-family:var(--font-m); font-size:11px; cursor:pointer; transition:.16s;}
+.bp-copy:hover{border-color:var(--bp-draw); color:var(--bp-text);}
+.bp-email{background:var(--bp-ground); border:1px solid var(--bp-line); border-radius:9px; padding:15px;}
+.bp-email-subj{font-size:13px; font-weight:600; padding-bottom:11px; margin-bottom:11px; border-bottom:1px solid var(--bp-line); display:flex; gap:10px; align-items:baseline;}
+.bp-email-k{font-family:var(--font-m); font-size:9.5px; letter-spacing:.14em; color:var(--bp-faint); text-transform:uppercase;}
+.bp-email-body{font-family:var(--font-d); font-size:13px; line-height:1.62; color:var(--bp-muted); white-space:pre-wrap; margin:0;}
+
+.bp-transcript{display:flex; flex-direction:column; gap:2px;}
+.bp-line{display:grid; grid-template-columns:42px 78px 1fr; gap:10px; padding:9px 10px; border-radius:7px; cursor:pointer; transition:.14s; align-items:baseline;}
+.bp-line:hover{background:var(--bp-ground);}
+.bp-line.hot{background:rgba(240,51,78,.1); box-shadow:inset 2px 0 0 var(--bp-accent);}
+.bp-line-ts{font-family:var(--font-m); font-size:10.5px; color:var(--bp-faint);}
+.bp-line-sp{font-family:var(--font-m); font-size:11px; color:var(--bp-draw); font-weight:500;}
+.bp-line-tx{font-size:12.5px; line-height:1.5; color:var(--bp-muted);}
+.bp-line.hot .bp-line-tx{color:var(--bp-text);}
+
+@media (max-width:880px){
+  .bp-stage{grid-template-columns:1fr;}
+  .bp-lower{grid-template-columns:1fr;}
+  .bp-callout{position:static;}
+  .bp-tagline{font-size:24px;}
+  .bp-wordmark{font-size:32px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .bp-edge,.bp-pop,.bp-fade{animation:none !important; opacity:1 !important; stroke-dashoffset:0 !important;}
+  .bp-flow{display:none !important;}
+}
+
+/* ---- reference-arch light diagram (universal) ---- */
+.bp-canvas{background:#ffffff !important;background-image:none !important;border-color:#e0dbd4 !important;}
+.bp-canvas .bp-titleblock span{color:#a49a8e !important;}
+.bp-canvas .bp-node .nbox{transition:stroke .16s ease;}
+.bp-canvas .bp-node:hover .nbox{stroke:#C74634;}
+.bp-canvas .bp-node.active .nbox{stroke:#C74634 !important;stroke-width:2 !important;filter:none !important;}
+</style>
+</head>
+<body>
+<div class="bp-root"><div id="app"></div></div>
+
+<script>
+/* =========================================================================
+   BLUEPRINT — experience layer (standalone, vanilla JS)
+   Swap SAMPLES[n].payload for the engine's real response; nothing else changes.
+   ========================================================================= */
+
+var VIETHAUL = {
+  customer: {
+    name: "VietHaul Logistics Co.",
+    context: "Logistics operator running 2,000 trucks across Vietnam on a 2017 on-prem stack that drops half the tracking pings. Wants reliable ingestion, routing that cuts fuel, and a long-promised customer tracking portal — all in-country, run by a two-person team, within ~$3k/mo.",
+    constraints: { budgetMonthlyUsd: 3000, timelineMonths: 6, region: "In-country (Vietnam)", team: "2 data engineers" }
+  },
+  quotes: [
+    { id: "q1", speaker: "Minh", role: "CTO", ts: "00:04", text: "Every truck pings its position every thirty seconds and our current system just drops half of it." },
+    { id: "q2", speaker: "Linh", role: "Head of Ops", ts: "00:06", text: "Fuel is our largest cost line. If we could shave even five percent off fuel costs with better routing, that pays for the whole project." },
+    { id: "q3", speaker: "Linh", role: "Head of Ops", ts: "00:10", text: "Our customers call us asking where their cargo is — they should just be able to see it." },
+    { id: "q4", speaker: "Minh", role: "CTO", ts: "00:13", text: "Regulators are clear, the operational data has to stay in-country." },
+    { id: "q5", speaker: "Minh", role: "CTO", ts: "00:24", text: "Budget-wise we're thinking around three thousand US a month for infrastructure at steady state." },
+    { id: "q6", speaker: "Linh", role: "Head of Ops", ts: "00:20", text: "We have two data engineers, that's it. Whatever we pick can't need an army to run it." }
+  ],
+  requirements: [
+    { id: "R1", text: "Ingest high-volume truck tracking data", quoteRef: "q1" },
+    { id: "R2", text: "Improve routing to cut fuel cost", quoteRef: "q2" },
+    { id: "R3", text: "Customer-facing tracking portal", quoteRef: "q3" },
+    { id: "R4", text: "Keep operational data in-country", quoteRef: "q4" },
+    { id: "R5", text: "Minimal operational overhead", quoteRef: "q6" }
+  ],
+  nodes: [
+    { id: "trucks", type: "actor", cat: "SOURCE", icon: "truck", name: "Truck Fleet", sub: "2,000 · 30s pings", x: 88, y: 270, quoteRefs: ["q1"], why: "The system of record for everything downstream: 2,000 vehicles emitting a position every 30 seconds.", satisfies: [] },
+    { id: "streaming", type: "service", cat: "INGEST", icon: "stream", name: "OCI Streaming", sub: "ingestion buffer", x: 300, y: 120, monthlyUsd: 480, satisfies: ["R1"], quoteRefs: ["q1"], sizing: "3 partitions · 1MB/s sustained, headroom for fleet growth", why: "Absorbs the full ping firehose and buffers bursts so nothing is dropped — directly fixing the 'drops half of it' failure of the 2017 stack." },
+    { id: "genai", type: "service", cat: "AI", icon: "ai", name: "OCI GenAI", sub: "route optimization", x: 300, y: 420, monthlyUsd: 620, satisfies: ["R2"], quoteRefs: ["q2"], sizing: "On-demand inference on live + historical position data", why: "Turns live telemetry into optimized routes. A 5% fuel reduction across the fleet is the line item that funds the project." },
+    { id: "adb", type: "service", cat: "DATA", icon: "database", name: "Autonomous Database", sub: "in-country · self-managed", x: 500, y: 270, monthlyUsd: 1100, satisfies: ["R1", "R3", "R4"], quoteRefs: ["q3", "q4"], sizing: "2 OCPU autoscaling, in-region realm", why: "The in-country store of record. Self-patching and self-tuning so two engineers can run it, and pinned to a Vietnam realm to satisfy the regulator." },
+    { id: "gateway", type: "service", cat: "EDGE", icon: "gateway", name: "OCI API Gateway", sub: "portal API", x: 700, y: 120, monthlyUsd: 180, satisfies: ["R3"], quoteRefs: ["q3"], sizing: "Managed gateway, auth + rate limiting", why: "Exposes a secured tracking API for the customer portal without standing up auth infrastructure by hand." },
+    { id: "lb", type: "service", cat: "EDGE", icon: "balancer", name: "OCI Load Balancer", sub: "HA traffic", x: 700, y: 270, monthlyUsd: 120, satisfies: ["R3"], quoteRefs: ["q3"], sizing: "Flexible shape, 10–100 Mbps", why: "Keeps the customer portal highly available — the portal they promised customers two years ago can't fall over." },
+    { id: "compute", type: "service", cat: "COMPUTE", icon: "compute", name: "OCI Compute", sub: "customer portal", x: 700, y: 420, monthlyUsd: 700, satisfies: ["R3", "R5"], quoteRefs: ["q3", "q6"], sizing: "2× E4 Flex (2 OCPU), managed image", why: "Hosts the self-serve cargo-tracking portal. Stateless and image-managed so it needs no day-2 babysitting from the small team." },
+    { id: "customers", type: "actor", cat: "SINK", icon: "users", name: "Customers", sub: "dispatch · cargo", x: 912, y: 270, quoteRefs: ["q3"], why: "The people the portal serves — customers self-checking cargo, and dispatch with one live view instead of phone calls.", satisfies: [] }
+  ],
+  edges: [
+    { from: "trucks", to: "streaming", label: "30s pings" },
+    { from: "streaming", to: "adb", label: "ingest" },
+    { from: "streaming", to: "genai", label: "live feed" },
+    { from: "genai", to: "adb", label: "routes" },
+    { from: "adb", to: "gateway", label: "secure API" },
+    { from: "gateway", to: "lb", label: "balance" },
+    { from: "lb", to: "compute", label: "host portal" },
+    { from: "compute", to: "customers", label: "live tracking" }
+  ],
+  objections: [
+    { mark: "▲", concern: "Cost exceeds budget", rebuttal: "Indicative $3,200 lands ~$200 over the $3k target. A phased rollout and right-sized shapes close the gap, and even 5% fuel savings on 2,000 trucks dwarfs the overage.", quoteRefs: ["q5"] },
+    { mark: "◆", concern: "Data must stay in-country", rebuttal: "The whole stack deploys to an in-region realm — operational data never leaves Vietnam, removing the blocker that killed the last cloud evaluation.", quoteRefs: ["q4"] },
+    { mark: "●", concern: "Only two engineers to run it", rebuttal: "Autonomous Database and managed Streaming remove patching, tuning and scaling work, so the existing two-person team operates it with no new hires.", quoteRefs: ["q6"] }
+  ],
+  email: {
+    subject: "VietHaul · draft architecture + indicative pricing",
+    body: "Hi Minh and Linh,\n\nGreat talking last week. Here's the draft architecture for the tracking and routing project.\n\nThe shape: OCI Streaming reliably ingests every truck ping (no more dropped data), Autonomous Database holds it in-country, OCI GenAI drives routing optimization, and a Compute-hosted portal behind API Gateway + Load Balancer finally gives your customers self-serve cargo visibility.\n\nIndicative steady-state cost is ~$3,200/month — a touch over the $3k target, which a phased rollout closes, and which the routing fuel savings should more than offset.\n\nEverything stays in an in-region realm to meet the data-residency requirement, and the managed services keep day-2 operations within your two-person team.\n\nCan I grab 30 minutes this week to walk through it and the numbers?\n\nBest,\nOracle Cloud Engineering"
+  }
+};
+
+var NOVAMART = {
+  customer: {
+    name: "NovaMart Retail",
+    context: "EU e-commerce retailer whose clickstream pipeline falls over during flash sales. Wants reliable event ingestion, GenAI product recommendations to lift basket size, and a self-serve order-tracking portal — all kept in the EU, run by three engineers, around $4k/mo.",
+    constraints: { budgetMonthlyUsd: 4000, timelineMonths: 4, region: "EU region", team: "3 engineers" }
+  },
+  quotes: [
+    { id: "q1", speaker: "Ana", role: "CTO", ts: "00:03", text: "During flash sales our clickstream pipeline falls over and we lose the session data we need." },
+    { id: "q2", speaker: "Diego", role: "Head of Growth", ts: "00:07", text: "If recommendations could lift average basket by even three percent, that funds this twice over." },
+    { id: "q3", speaker: "Diego", role: "Head of Growth", ts: "00:11", text: "Shoppers want to track their order without emailing support — we still don't have a self-serve view." },
+    { id: "q4", speaker: "Ana", role: "CTO", ts: "00:15", text: "Customer data has to stay in the EU, that's non-negotiable for us." },
+    { id: "q5", speaker: "Ana", role: "CTO", ts: "00:22", text: "Budget's around four thousand a month, with room if conversion moves." },
+    { id: "q6", speaker: "Diego", role: "Head of Growth", ts: "00:19", text: "We've got three engineers total, so it has to mostly run itself." }
+  ],
+  requirements: [
+    { id: "R1", text: "Reliable high-volume clickstream ingestion", quoteRef: "q1" },
+    { id: "R2", text: "GenAI recommendations to lift basket", quoteRef: "q2" },
+    { id: "R3", text: "Self-serve order-tracking portal", quoteRef: "q3" },
+    { id: "R4", text: "Keep customer data in the EU", quoteRef: "q4" },
+    { id: "R5", text: "Low operational overhead", quoteRef: "q6" }
+  ],
+  nodes: [
+    { id: "shoppers", type: "actor", cat: "SOURCE", icon: "users", name: "Shoppers", sub: "web + app", x: 88, y: 270, quoteRefs: ["q1"], why: "Every browse and click — the raw event stream personalization and analytics depend on.", satisfies: [] },
+    { id: "streaming", type: "service", cat: "INGEST", icon: "stream", name: "OCI Streaming", sub: "clickstream ingest", x: 300, y: 120, monthlyUsd: 520, satisfies: ["R1"], quoteRefs: ["q1"], sizing: "Autoscaling partitions for flash-sale bursts", why: "Buffers flash-sale spikes so session data stops dropping the way the current pipeline does under load." },
+    { id: "genai", type: "service", cat: "AI", icon: "ai", name: "OCI GenAI", sub: "recommendations", x: 300, y: 420, monthlyUsd: 700, satisfies: ["R2"], quoteRefs: ["q2"], sizing: "On-demand inference over behavioural signals", why: "Generates personalized recommendations. A 3% basket lift is the revenue that pays for the build twice over." },
+    { id: "heatwave", type: "service", cat: "DATA", icon: "database", name: "MySQL HeatWave", sub: "EU · query + ML", x: 500, y: 270, monthlyUsd: 1300, satisfies: ["R1", "R2", "R4"], quoteRefs: ["q4"], sizing: "HeatWave cluster, EU region", why: "One EU-pinned store for transactions and in-database ML, so customer data stays in-region while still feeding recommendations." },
+    { id: "gateway", type: "service", cat: "EDGE", icon: "gateway", name: "OCI API Gateway", sub: "storefront API", x: 700, y: 120, monthlyUsd: 200, satisfies: ["R3"], quoteRefs: ["q3"], sizing: "Managed gateway, auth + throttling", why: "Secured API surface for the storefront and order portal without hand-built auth." },
+    { id: "lb", type: "service", cat: "EDGE", icon: "balancer", name: "OCI Load Balancer", sub: "HA traffic", x: 700, y: 270, monthlyUsd: 130, satisfies: ["R3"], quoteRefs: ["q3"], sizing: "Flexible shape", why: "Keeps the order portal available through peak shopping traffic." },
+    { id: "compute", type: "service", cat: "COMPUTE", icon: "compute", name: "OCI Compute", sub: "order portal", x: 700, y: 420, monthlyUsd: 850, satisfies: ["R3", "R5"], quoteRefs: ["q3", "q6"], sizing: "2× E4 Flex, managed image", why: "Hosts the self-serve order-tracking portal; image-managed so a three-person team isn't on the hook for day-2 ops." },
+    { id: "buyers", type: "actor", cat: "SINK", icon: "users", name: "Order Tracking", sub: "self-serve", x: 912, y: 270, quoteRefs: ["q3"], why: "Shoppers checking their own order status instead of emailing support.", satisfies: [] }
+  ],
+  edges: [
+    { from: "shoppers", to: "streaming", label: "events" },
+    { from: "streaming", to: "heatwave", label: "ingest" },
+    { from: "streaming", to: "genai", label: "signals" },
+    { from: "genai", to: "heatwave", label: "reco scores" },
+    { from: "heatwave", to: "gateway", label: "secure API" },
+    { from: "gateway", to: "lb", label: "balance" },
+    { from: "lb", to: "compute", label: "host portal" },
+    { from: "compute", to: "buyers", label: "order status" }
+  ],
+  objections: [
+    { mark: "▲", concern: "Will it survive flash sales", rebuttal: "Streaming buffers burst traffic and HeatWave scales reads, so peak-day clickstream stops dropping the way today's pipeline does.", quoteRefs: ["q1"] },
+    { mark: "◆", concern: "EU data residency", rebuttal: "The whole stack runs in an EU region; customer data stays in-region by design, meeting the non-negotiable constraint.", quoteRefs: ["q4"] },
+    { mark: "●", concern: "Three-engineer team", rebuttal: "HeatWave and managed services handle tuning and scaling, keeping day-2 operations inside the current team.", quoteRefs: ["q6"] }
+  ],
+  email: {
+    subject: "NovaMart · recommendation + tracking architecture (within budget)",
+    body: "Hi Ana and Diego,\n\nThanks for the call. Here's the draft architecture for the personalization and order-tracking work.\n\nOCI Streaming holds up through flash-sale spikes, MySQL HeatWave keeps everything in the EU while powering in-database ML, OCI GenAI drives the recommendations, and a Compute-hosted portal behind API Gateway + Load Balancer gives shoppers the self-serve order view.\n\nIndicative steady-state cost is ~$3,700/month — comfortably inside the $4k budget, with headroom as conversion improves.\n\nManaged services keep operations within your three-person team. Can I grab 30 minutes this week to walk through it?\n\nBest,\nOracle Cloud Engineering"
+  }
+};
+
+var RAW = {
+  VIETHAUL: "DISCOVERY CALL — VietHaul Logistics Co. (dummy data)\nAttendees: Minh (CTO), Linh (Head of Ops), Oracle CE · 28 min\n\n[00:02] CE: Thanks for the time. Maybe start with what's driving the project?\n[00:04] Minh: We run about two thousand trucks across Vietnam. Every truck pings its position every thirty seconds and our current system just drops half of it. It's an on-prem setup from 2017 and it can't keep up.\n[00:06] Linh: From ops, the bigger pain is routing. Fuel is our largest cost line. If we could shave even five percent off fuel costs with better routing, that pays for the whole project.\n[00:10] Linh: Tracking data goes to dispatch today. But our customers call us asking where their cargo is — they should just be able to see it. We promised a portal two years ago and never delivered.\n[00:13] Minh: One hard constraint. The operational data has to stay in-country. That killed our last cloud evaluation.\n[00:17] Minh: Board wants something visible in six months — tracking fixed and a basic portal live.\n[00:20] Linh: And we have two data engineers, that's it. Whatever we pick can't need an army to run it.\n[00:24] Minh: Budget-wise we're thinking around three thousand US a month at steady state. Some flexibility if routing savings are provable.",
+  NOVAMART: "DISCOVERY CALL — NovaMart Retail (dummy data)\nAttendees: Ana (CTO), Diego (Head of Growth), Oracle CE · 24 min\n\n[00:01] CE: What's prompting the project?\n[00:03] Ana: During flash sales our clickstream pipeline falls over and we lose the session data we need.\n[00:07] Diego: And there's upside on the growth side — if recommendations could lift average basket by even three percent, that funds this twice over.\n[00:11] Diego: Shoppers also want to track their order without emailing support. We still don't have a self-serve view.\n[00:15] Ana: Hard rule: customer data has to stay in the EU, non-negotiable.\n[00:19] Diego: We've got three engineers total, so it has to mostly run itself.\n[00:22] Ana: Budget's around four thousand a month, with room if conversion moves."
+};
+
+var SAMPLES = [
+  { id: "viethaul", label: "VietHaul Logistics", domain: "Fleet telematics", transcript: RAW.VIETHAUL, payload: VIETHAUL },
+  { id: "novamart", label: "NovaMart Retail", domain: "E-commerce", transcript: RAW.NOVAMART, payload: NOVAMART }
+];
+
+var CAT_LABEL = { SOURCE: "SOURCE", SINK: "CONSUMER", INGEST: "INGEST", AI: "AI / ML", DATA: "DATA", EDGE: "EDGE", COMPUTE: "COMPUTE" };
+var DRAFT_STEPS = ["Reading transcript", "Extracting requirements", "Selecting OCI services", "Sizing + pricing", "Tracing justifications"];
+var LEGEND = [["INGEST","ingest"],["AI / ML","ai"],["DATA","data"],["EDGE","edge"],["COMPUTE","compute"]];
+var NODE_W = 168, NODE_H = 60;
+
+function catKey(cat){ if(cat==="SOURCE"||cat==="SINK") return "actor"; if(cat==="AI") return "ai"; return cat.toLowerCase(); }
+
+/* OCI-style monoline glyphs (original artwork; swap for official OCI SVGs later) */
+var ICON_PATHS = {
+  truck: '<rect x="0.5" y="6.5" width="13.5" height="9" rx="1"/><path d="M14 8.5 H18.5 L23 12.5 V15.5 H14"/><circle cx="5" cy="18" r="2.2"/><circle cx="18.5" cy="18" r="2.2"/>',
+  users: '<circle cx="8" cy="7" r="3.1"/><path d="M2.6 18 C2.6 13.6 13.4 13.6 13.4 18"/><circle cx="17.6" cy="8.4" r="2.5"/><path d="M14.2 18 C14.2 14.9 22.6 14.9 22.6 18"/>',
+  stream: '<path d="M1 7 H16.5"/><path d="M12.5 4 L16.5 7 L12.5 10"/><path d="M1 13 H21"/><path d="M17 10 L21 13 L17 16"/><path d="M1 19 H16.5"/><path d="M12.5 16 L16.5 19 L12.5 22"/>',
+  ai: '<rect x="5" y="5" width="16" height="16" rx="2.5"/><path d="M10 5 V2"/><path d="M13 5 V2"/><path d="M16 5 V2"/><path d="M10 21 V24"/><path d="M13 21 V24"/><path d="M16 21 V24"/><path d="M13 9 V17 M9 13 H17 M10.2 10.2 L15.8 15.8 M15.8 10.2 L10.2 15.8"/>',
+  database: '<ellipse cx="13" cy="5.5" rx="9" ry="3"/><path d="M4 5.5 V18 C4 19.7 22 19.7 22 18 V5.5"/><path d="M4 11.8 C4 13.5 22 13.5 22 11.8"/>',
+  gateway: '<path d="M3.5 22 V9 A9.5 9.5 0 0 1 22.5 9 V22"/><path d="M1 14.5 H18.5"/><path d="M15 11.5 L18.5 14.5 L15 17.5"/>',
+  balancer: '<circle cx="4" cy="13" r="2.4"/><path d="M6.4 13 H11"/><path d="M11 13 C15 13 15.5 5 20 5"/><path d="M11 13 H20"/><path d="M11 13 C15 13 15.5 21 20 21"/><circle cx="22" cy="5" r="1.7"/><circle cx="22" cy="13" r="1.7"/><circle cx="22" cy="21" r="1.7"/>',
+  compute: '<rect x="2" y="3.5" width="22" height="5.5" rx="1"/><rect x="2" y="10.5" width="22" height="5.5" rx="1"/><rect x="2" y="17.5" width="22" height="5" rx="1"/><circle cx="6" cy="6.2" r="0.9"/><circle cx="6" cy="13.2" r="0.9"/><circle cx="6" cy="20" r="0.9"/>'
+};
+function icon(name){
+  var d = ICON_PATHS[name] || "";
+  return '<g class="nicon" transform="translate(14,17)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + d + '</g>';
+}
+
+function money(n){ return "$" + Number(n).toLocaleString("en-US"); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function ellipsize(s, max){ s=String(s||""); return s.length>max ? s.slice(0,max-1).replace(/\s+$/,"")+"…" : s; }
+function timelineLabel(months){ return months == null ? "—" : months+"-mo"; }
+
+var state = { phase: "input", sampleId: "viethaul", text: "", step: 0, activeId: null, activeQuote: null, live: null };
+var walkTimer = null, walkIdx = 0;
+function S(){ for (var i=0;i<SAMPLES.length;i++) if (SAMPLES[i].id===state.sampleId) return SAMPLES[i]; return SAMPLES[0]; }
+function P(){ return state.live || S().payload; }
+function nodeById(p, id){ for (var i=0;i<p.nodes.length;i++) if (p.nodes[i].id===id) return p.nodes[i]; return null; }
+function quoteById(p, id){ for (var i=0;i<p.quotes.length;i++) if (p.quotes[i].id===id) return p.quotes[i]; return null; }
+
+/* =========================================================================
+   ADAPTER — transforms the engine's /analyze JSON into the UI render-model.
+   Engine schema: { customer_context, requirements[{id,text,quote}],
+     components[{name,oci_service,justification,source_quote,requirement_ids}],
+     diagram_mermaid, bom[{item,shape,qty,est_monthly_usd}],
+     objections[{objection,counter}], followup_email }
+   Anything that throws here is caught upstream -> UI falls back to a sample.
+   ========================================================================= */
+function serviceMeta(svc){
+  var s=(svc||"").toLowerCase();
+  if(/load ?balancer|\blb\b/.test(s)) return {cat:"EDGE", icon:"balancer"};
+  if(/gateway/.test(s)) return {cat:"EDGE", icon:"gateway"};
+  if(/stream|kafka|queue|kinesis|ingest/.test(s)) return {cat:"INGEST", icon:"stream"};
+  if(/genai|generative|data ?science|machine ?learning|\bml\b|\bai\b|vision|language|model/.test(s)) return {cat:"AI", icon:"ai"};
+  if(/database|autonomous|mysql|heatwave|exadata|nosql|\bdb\b|object ?storage|storage|data ?lake|data ?integration|warehouse|realm|region|tenancy/.test(s)) return {cat:"DATA", icon:"database"};
+  if(/compute|\boke\b|kubernetes|container|function|apex|instance|\bvm\b|portal|app/.test(s)) return {cat:"COMPUTE", icon:"compute"};
+  return {cat:"COMPUTE", icon:"compute"};
+}
+function matchBom(bom, comp){
+  if(!bom || !bom.length) return null;
+  var key=((comp.oci_service||"")+" "+(comp.name||"")).toLowerCase();
+  for(var i=0;i<bom.length;i++){
+    var words=(bom[i].item||"").toLowerCase().split(/[^a-z0-9]+/).filter(function(w){return w.length>3;});
+    for(var w=0;w<words.length;w++){ if(key.indexOf(words[w])!==-1) return bom[i]; }
+  }
+  return null;
+}
+function findInTranscript(transcript, quote){
+  if(!transcript || !quote) return {speaker:"", role:"", ts:""};
+  var probe=quote.trim().toLowerCase().slice(0,40);
+  var idx=transcript.toLowerCase().indexOf(probe);
+  if(idx<0) return {speaker:"", role:"", ts:""};
+  var before=transcript.slice(0, idx), re=/\[(\d{1,2}:\d{2})\]\s*([^:\[\]]+):/g, m, last=null;
+  while((m=re.exec(before))!==null) last=m;
+  return last ? {ts:last[1], speaker:last[2].trim(), role:""} : {speaker:"", role:"", ts:""};
+}
+function parseMermaid(src){
+  var labels={}, order=[], edges=[];
+  var clean=String(src||"").replace(/^\s*graph\s+\w+;?/i,"");
+  var nodeRe=/([A-Za-z0-9_]+)\s*(?:\[([^\]]*)\]|\(\(([^)]*)\)\)|\(([^)]*)\)|\{\{([^}]*)\}\}|\{([^}]*)\})/g, m;
+  while((m=nodeRe.exec(clean))){ var id=m[1], lab=m[2]||m[3]||m[4]||m[5]||m[6]||id; if(!(id in labels)){ labels[id]=lab; order.push(id); } }
+  var stripped=clean.replace(/\[[^\]]*\]/g,"").replace(/\(\([^)]*\)\)/g,"").replace(/\([^)]*\)/g,"").replace(/\{\{[^}]*\}\}/g,"").replace(/\{[^}]*\}/g,"");
+  stripped.split(/[;\n]/).forEach(function(st){
+    var parts=st.split("-->");
+    for(var i=0;i<parts.length-1;i++){
+      var fromId=(parts[i].trim().match(/([A-Za-z0-9_]+)\s*$/)||[])[1];
+      var toRaw=parts[i+1], label="", lm=toRaw.match(/^\s*\|([^|]*)\|/);
+      if(lm){ label=lm[1].trim(); toRaw=toRaw.replace(/^\s*\|[^|]*\|/,""); }
+      var toId=(toRaw.trim().match(/^([A-Za-z0-9_]+)/)||[])[1];
+      if(fromId && toId){
+        edges.push({from:fromId, to:toId, label:label});
+        if(!(fromId in labels)){ labels[fromId]=fromId; order.push(fromId); }
+        if(!(toId in labels)){ labels[toId]=toId; order.push(toId); }
+      }
+    }
+  });
+  return {labels:labels, order:order, edges:edges};
+}
+function layoutNodes(ids, edges){
+  if(!ids.length) return {};
+  var idx={}; ids.forEach(function(id,i){ idx[id]=i; });
+  var adj={}; ids.forEach(function(id){ adj[id]=[]; });
+  edges.forEach(function(e){ if(adj[e.from] && idx[e.to]!==undefined) adj[e.from].push(e.to); });
+  var color={}, good={}; ids.forEach(function(id){ color[id]=0; });
+  function dfs(u){ color[u]=1; adj[u].forEach(function(v){ if(color[v]===0){ good[u+">"+v]=1; dfs(v); } else if(color[v]===2){ good[u+">"+v]=1; } }); color[u]=2; }
+  ids.forEach(function(id){ if(color[id]===0) dfs(id); });
+  var fwd=edges.filter(function(e){ return good[e.from+">"+e.to]; });
+  var depth={}; ids.forEach(function(id){ depth[id]=0; });
+  for(var it=0; it<ids.length; it++){ var ch=false; fwd.forEach(function(e){ if(depth[e.to]<depth[e.from]+1){ depth[e.to]=depth[e.from]+1; ch=true; } }); if(!ch) break; }
+  var maxD=Math.max.apply(null, ids.map(function(id){ return depth[id]; }));
+  var visualCols=Math.min(maxD+1, 5);
+  var xMin=NODE_W/2+40, xMax=1000-NODE_W/2-40;
+  var cols={}; ids.forEach(function(id){
+    var col=maxD>0 ? Math.round((depth[id]/maxD)*(visualCols-1)) : 0;
+    (cols[col]=cols[col]||[]).push(id);
+  });
+  var pos={};
+  Object.keys(cols).forEach(function(d){
+    var arr=cols[d].sort(function(a,b){ return depth[a]===depth[b] ? idx[a]-idx[b] : depth[a]-depth[b]; });
+    var col=parseInt(d,10);
+    var x = visualCols>1 ? xMin + (xMax-xMin)*(col/(visualCols-1)) : 500;
+    arr.forEach(function(id,i){
+      var y;
+      if(arr.length===1) y = maxD>1 ? [270,120,420][depth[id]%3] : 270;
+      else y = 90 + (450-90)*(i/(arr.length-1));
+      pos[id]={x:Math.round(x), y:Math.round(y)};
+    });
+  });
+  return pos;
+}
+function parseConstraints(text){
+  var t=(text||"").toLowerCase(), out={budget:null, timeline:null, region:"—", team:"—"};
+  var w1={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
+  var bm=t.match(/(\$?\s?[0-9][0-9,\.]*\s?(?:k|thousand)?|(?:one|two|three|four|five|six|seven|eight|nine|ten)\s+thousand)\s+(?:us\s+)?(?:dollars?\s+|usd\s+)?(?:a|per)\s+month/);
+  if(bm){
+    var amt=bm[1], wm=amt.match(/(one|two|three|four|five|six|seven|eight|nine|ten)\s+thousand/);
+    if(wm) out.budget=w1[wm[1]]*1000;
+    else { var n=parseFloat(amt.replace(/[^0-9.]/g,"")); if(/k|thousand/.test(amt)) n*=1000; if(n>0) out.budget=Math.round(n); }
+  }
+  var tm=t.match(/(\d+)\s*-?\s*month/); if(tm) out.timeline=parseInt(tm[1],10);
+  else { var w2={three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,twelve:12}; var twm=t.match(/(three|four|five|six|seven|eight|nine|twelve)\s+months/); if(twm) out.timeline=w2[twm[1]]; }
+  if(/in-country|in country/.test(t)) out.region="In-country";
+  else if(/\beu\b|europe|european/.test(t)) out.region="EU region";
+  else if(/in-region|residency|sovereign/.test(t)) out.region="In-region";
+  var em=t.match(/(\d+|one|two|three|four|five|six)\s+(?:data\s+|platform\s+)?engineers?/);
+  if(em){ var w3={one:1,two:2,three:3,four:4,five:5,six:6}; var c=isNaN(em[1])?w3[em[1]]:em[1]; out.team=c+" engineers"; }
+  return out;
+}
+function adaptEngineResponse(raw, transcript){
+  var quotes=[], qi=1;
+  function addQuote(text){ if(!text) return null; var key=text.trim(); for(var i=0;i<quotes.length;i++) if(quotes[i].text===key) return quotes[i].id; var id="q"+(qi++), meta=findInTranscript(transcript,key); quotes.push({id:id, text:key, speaker:meta.speaker||"Customer", role:meta.role||"", ts:meta.ts||""}); return id; }
+  var reqs=(raw.requirements||[]).map(function(r){ return {id:r.id, text:r.text, quoteRef:addQuote(r.quote)}; });
+  var mg=parseMermaid(raw.diagram_mermaid||""), pos=layoutNodes(mg.order, mg.edges);
+  var indeg={}, outdeg={};
+  mg.order.forEach(function(id){ indeg[id]=0; outdeg[id]=0; });
+  mg.edges.forEach(function(e){ if(outdeg[e.from]!==undefined) outdeg[e.from]++; if(indeg[e.to]!==undefined) indeg[e.to]++; });
+  var comps=raw.components||[];
+  var nodes=mg.order.map(function(id){
+    var p=pos[id]||{x:500,y:270}, cm=id.match(/^C(\d+)$/);
+    if(cm){
+      var c=comps[parseInt(cm[1],10)-1]||{}, meta=serviceMeta(c.oci_service||c.name), bom=matchBom(raw.bom,c), qref=addQuote(c.source_quote);
+      return { id:id, type:"service", cat:meta.cat, icon:meta.icon, name:c.name||c.oci_service||(mg.labels[id]||id), sub:c.oci_service||"", x:p.x, y:p.y, monthlyUsd: bom?(bom.est_monthly_usd||0)*(bom.qty||1):null, satisfies:c.requirement_ids||[], quoteRefs:qref?[qref]:[], sizing: bom?bom.shape:"", why:c.justification||"" };
+    }
+    var lab=mg.labels[id]||id, isSink=(outdeg[id]===0 && indeg[id]>0), ic=/truck|vehicle|fleet|device|sensor|iot|car/i.test(lab)?"truck":"users";
+    return { id:id, type:"actor", cat:isSink?"SINK":"SOURCE", icon:ic, name:lab, sub:isSink?"consumer":"source", x:p.x, y:p.y, quoteRefs:[], satisfies:[], why:"External "+(isSink?"consumer":"source")+" identified from the call." };
+  });
+  // Drop stray placeholder actor nodes (e.g. a bare "$0 User" / "AWS" box the
+  // model sometimes emits) that aren't real components. Keeps genuine named
+  // actors; only removes generic vendor/user labels with no service mapping.
+  var STRAY = /^(user|users|client|clients|customer|application|app|apps|aws|oci|cloud|external|actor|system)$/i;
+  var keep = {};
+  nodes = nodes.filter(function(n){
+    var stray = (n.type === "actor") && STRAY.test((n.name || "").trim());
+    if (!stray) keep[n.id] = true;
+    return !stray;
+  });
+  // Drop edges that referenced the removed nodes.
+  var edges=mg.edges.filter(function(e){ return keep[e.from] && keep[e.to]; }).map(function(e){ return {from:e.from, to:e.to, label:e.label||""}; });
+
+  var objections=(raw.objections||[]).map(function(o,i){ return {mark:["▲","◆","●","■"][i%4], concern:o.objection, rebuttal:o.counter, quoteRefs:[]}; });
+  var cons=parseConstraints((raw.customer_context||"")+" "+(transcript||""));
+  var ctx=raw.customer_context||"", nm=ctx.match(/^([A-Z][\w.&'\- ]+?)(?:\s+is\b|,)/);
+  var name=nm?nm[1].trim():(ctx.split(/\s+/).slice(0,2).join(" ")||"Customer");
+  var bomItems=(raw.bom||[]).map(function(b){ return {name:b.item, sub:(b.shape||"")+(b.qty&&b.qty!==1?(" · ×"+b.qty):""), monthlyUsd:(b.est_monthly_usd||0)*(b.qty||1)}; });
+  return {
+    customer:{ name:name, context:ctx, constraints:{ budgetMonthlyUsd:cons.budget, timelineMonths:cons.timeline, region:cons.region, team:cons.team } },
+    quotes:quotes, requirements:reqs, nodes:nodes, edges:edges, objections:objections,
+    email:{ subject:name+" · draft architecture + indicative pricing", body:raw.followup_email||"" },
+    bom:bomItems
+  };
+}
+
+/* ---------- region container (echoes OCI reference-arch grouping) ---------- */
+function buildRegion(p){
+  var sv = p.nodes.filter(function(n){ return n.type==="service"; });
+  if(!sv.length) return "";
+  var xs = sv.map(function(n){return n.x;}), ys = sv.map(function(n){return n.y;});
+  var minX = Math.min.apply(null,xs) - NODE_W/2 - 30;
+  var maxX = Math.max.apply(null,xs) + NODE_W/2 + 30;
+  var minY = Math.min.apply(null,ys) - NODE_H/2 - 44;
+  var maxY = Math.max.apply(null,ys) + NODE_H/2 + 26;
+  var label = "OCI · " + p.customer.constraints.region;
+  var lw = label.length*6.0 + 18;
+  return '<g class="bp-fade" style="animation-delay:0.1s">'
+    + '<rect x="'+minX+'" y="'+minY+'" width="'+(maxX-minX)+'" height="'+(maxY-minY)+'" rx="14" class="bp-region"/>'
+    + '<rect x="'+(minX+16)+'" y="'+(minY-9)+'" width="'+lw+'" height="18" rx="4" class="bp-region-tab"/>'
+    + '<text x="'+(minX+16+lw/2)+'" y="'+(minY+3)+'" text-anchor="middle" class="bp-region-label">'+esc(label)+'</text>'
+    + '</g>';
+}
+
+/* ---------- self-drawing diagram ---------- */
+function buildDiagram(p){
+  /* Universal Oracle reference-architecture renderer.
+     Groups nodes by service tier (customer-agnostic). Keeps class "bp-node"
+     + data-id + rect.nbox so existing click/active wiring still works. */
+  var TIER_ORDER=["ONPREM","INGEST","DATA","AI","EDGE","COMPUTE"];
+  var TIER_LABEL={ONPREM:"On-Premises / Edge",INGEST:"Ingest Tier",DATA:"Data Tier",AI:"AI / ML Tier",EDGE:"Edge / Access Tier",COMPUTE:"Application Tier"};
+  var RA_BARK="#312D2A", RA_LINE="#8a8178", RA_ORANGE="#C74634", RA_FAINT="#b8b0a6";
+  var RA_ICON={
+    users:'<circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-4 12-4 12 0"/><circle cx="19" cy="9.5" r="2.7"/><path d="M15.5 20c0-3.2 8-3.2 8 0"/>',
+    truck:'<rect x="0.5" y="6.5" width="13.5" height="9" rx="1"/><path d="M14 8.5 H18.5 L23 12.5 V15.5 H14"/><circle cx="5" cy="18" r="2.2"/><circle cx="18.5" cy="18" r="2.2"/>',
+    database:'<ellipse cx="13" cy="6" rx="9" ry="3"/><path d="M4 6v12c0 1.7 18 1.7 18 0V6"/><path d="M4 12c0 1.7 18 1.7 18 0"/>',
+    stream:'<path d="M1 7 H16"/><path d="M12 4 L16 7 L12 10"/><path d="M1 13 H21"/><path d="M17 10 L21 13 L17 16"/><path d="M1 19 H16"/><path d="M12 16 L16 19 L12 22"/>',
+    ai:'<rect x="5" y="5" width="16" height="16" rx="2.5"/><path d="M13 9 V17 M9 13 H17 M10.2 10.2 L15.8 15.8 M15.8 10.2 L10.2 15.8"/><path d="M10 5 V2 M16 5 V2 M10 21 V24 M16 21 V24"/>',
+    gateway:'<path d="M3.5 22 V9 A9.5 9.5 0 0 1 22.5 9 V22"/><path d="M1 14.5 H18.5"/><path d="M15 11.5 L18.5 14.5 L15 17.5"/>',
+    balancer:'<circle cx="4" cy="13" r="2.2"/><path d="M6.2 13 H11"/><path d="M11 13 C15 13 15.5 6 20 6"/><path d="M11 13 H20"/><path d="M11 13 C15 13 15.5 20 20 20"/><circle cx="22" cy="6" r="1.6"/><circle cx="22" cy="13" r="1.6"/><circle cx="22" cy="20" r="1.6"/>',
+    compute:'<rect x="2" y="4" width="22" height="5.5" rx="1"/><rect x="2" y="11" width="22" height="5.5" rx="1"/><rect x="2" y="18" width="22" height="5" rx="1"/><circle cx="6" cy="6.7" r=".9"/><circle cx="6" cy="13.7" r=".9"/><circle cx="6" cy="20.5" r=".9"/>'
+  };
+  function raIcon(name,x,y){return '<g transform="translate('+x+','+y+')" fill="none" stroke="'+RA_BARK+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+(RA_ICON[name]||RA_ICON.compute)+'</g>';}
+  function tierOf(n){ if(n.type==="actor") return "ONPREM"; var c=(n.cat||"COMPUTE").toUpperCase(); if(c==="SOURCE"||c==="SINK") return "ONPREM"; return TIER_LABEL[c]?c:"COMPUTE"; }
+
+  var byId={}; p.nodes.forEach(function(n){ byId[n.id]=n; });
+  var byTier={}; p.nodes.forEach(function(n){ var t=tierOf(n); (byTier[t]=byTier[t]||[]).push(n); });
+
+  var W=1150, pad=22, colX=pad+8, colW=W-pad*2-16, NWn=196, NHn=62;
+  var y=64, pos={}, blocks=[];
+  TIER_ORDER.forEach(function(t){
+    if(!byTier[t]) return;
+    var arr=byTier[t], gx=colX, gw=colW, gy=y;
+    var per=Math.min(arr.length,3), rows=Math.ceil(arr.length/per), innerTop=gy+34;
+    arr.forEach(function(n,i){ var col=i%per,row=Math.floor(i/per),cellW=(gw-32)/per;
+      var nx=gx+16+col*cellW+(cellW-NWn)/2, ny=innerTop+row*(NHn+14);
+      pos[n.id]={x:nx+NWn/2,y:ny+NHn/2,bx:nx,by:ny}; });
+    var gh=34+rows*(NHn+14)+8; blocks.push({t:t,x:gx,y:gy,w:gw,h:gh}); y=gy+gh+18;
+  });
+  var svgH=y+30;
+
+  var s='<svg viewBox="0 0 '+W+' '+svgH+'" class="bp-svg" role="img" aria-label="Reference architecture diagram">';
+  s+='<rect width="'+W+'" height="'+svgH+'" fill="#ffffff"/>';
+  s+='<text x="'+pad+'" y="34" font-size="13" font-weight="700" fill="'+RA_ORANGE+'">'+esc(p.customer.name)+' &#183; Reference Architecture</text>';
+  s+='<text x="'+pad+'" y="50" font-size="10" fill="'+RA_LINE+'" letter-spacing=".1em">OCI &#183; DRAFT &#183; GENERATED BY BLUEPRINT</text>';
+  blocks.forEach(function(b){
+    var isOnprem=(b.t==="ONPREM"), acc=isOnprem?"#5a534c":RA_ORANGE;
+    s+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" rx="6" fill="'+(isOnprem?"rgba(90,83,76,0.015)":"rgba(199,70,52,0.02)")+'" stroke="'+acc+'" stroke-width="1.2" '+(isOnprem?'stroke-dasharray="6 3"':'')+'/>';
+    s+='<text x="'+(b.x+14)+'" y="'+(b.y+21)+'" font-size="11.5" font-weight="700" fill="'+acc+'">'+esc(TIER_LABEL[b.t]||b.t)+'</text>';
+  });
+  s+='<defs><marker id="ra-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L9,5 L0,10" fill="none" stroke="'+RA_BARK+'" stroke-width="1.3"/></marker></defs>';
+  (p.edges||[]).forEach(function(e){
+    var a=pos[e.from], b=pos[e.to]; if(!a||!b) return;
+    var dashed=(byId[e.from]&&byId[e.from].type==="actor");
+    s+='<path d="M '+a.x+' '+a.y+' L '+b.x+' '+b.y+'" fill="none" stroke="'+RA_BARK+'" stroke-width="1" '+(dashed?'stroke-dasharray="4 3"':'')+' marker-end="url(#ra-ah)"/>';
+    if(e.label){ var mx=(a.x+b.x)/2,my=(a.y+b.y)/2,lw=esc(e.label).length*6+8;
+      s+='<rect x="'+(mx-lw/2)+'" y="'+(my-8)+'" width="'+lw+'" height="15" rx="2" fill="#fff"/><text x="'+mx+'" y="'+(my+3)+'" text-anchor="middle" font-size="9" fill="'+RA_BARK+'">'+esc(e.label)+'</text>'; }
+  });
+  p.nodes.forEach(function(n){ var q=pos[n.id]; if(!q) return;
+    var nm=ellipsize(n.name,22);
+    s+='<g class="bp-node" data-id="'+n.id+'" tabindex="0" style="cursor:pointer">';
+    s+='<rect class="nbox" x="'+q.bx+'" y="'+q.by+'" width="'+NWn+'" height="'+NHn+'" rx="6" fill="#ffffff" stroke="'+RA_FAINT+'" stroke-width="1.1"/>';
+    s+=raIcon(n.icon,q.bx+16,q.by+19);
+    s+='<text x="'+(q.bx+52)+'" y="'+(q.by+27)+'" font-size="12.5" font-weight="600" fill="'+RA_BARK+'">'+esc(nm)+'</text>';
+    if(n.type!=="actor"&&n.monthlyUsd!=null) s+='<text x="'+(q.bx+52)+'" y="'+(q.by+44)+'" font-size="10" fill="'+RA_LINE+'">'+money(n.monthlyUsd)+'/mo &#183; indicative</text>';
+    s+='</g>';
+  });
+  s+='<text x="'+(W-pad)+'" y="'+(svgH-14)+'" text-anchor="end" font-size="9.5" fill="'+RA_LINE+'" letter-spacing=".08em">DWG &#183; '+esc(String(p.customer.name).toUpperCase())+' &#183; REV A</text>';
+  return s+'</svg>';
+}
+
+function catColorVar(cat){ return "var(--cat-"+catKey(cat)+")"; }
+
+function buildCallout(){
+  var p=P(); var node = state.activeId ? nodeById(p, state.activeId) : null;
+  if(!node){
+    return '<div class="bp-callout bp-callout-empty"><div class="bp-eyebrow">TRACEABILITY</div><p class="bp-empty-copy">Click any component in the diagram to trace it back to the exact line in the call that justified it.</p><p class="bp-empty-hint">▶ or hit Walkthrough to auto-tour the build</p></div>';
+  }
+  var actor=(node.type==="actor");
+  var quotes=(node.quoteRefs||[]).map(function(q){return quoteById(p,q);}).filter(Boolean);
+  var meta = actor ? "" : '<div class="bp-callout-meta"><span class="bp-pill">'+money(node.monthlyUsd)+'/mo</span>'+node.satisfies.map(function(r){return '<span class="bp-pill bp-pill-r">'+r+'</span>';}).join("")+'</div>';
+  var sizing = (!actor && node.sizing) ? '<div class="bp-callout-block"><div class="bp-callout-label">Sizing</div><p class="bp-callout-text bp-mono-text">'+esc(node.sizing)+'</p></div>' : "";
+  var qhtml = quotes.length ? '<div class="bp-callout-block"><div class="bp-callout-label">From the call</div>'+quotes.map(function(q){
+    return '<blockquote class="bp-quote"><span class="bp-quote-mark">&ldquo;</span>'+esc(q.text)+'<footer class="bp-quote-foot">'+esc(q.speaker)+' · '+esc(q.role)+' · '+q.ts+'</footer></blockquote>';
+  }).join("")+'</div>' : "";
+  return '<div class="bp-callout">'
+    + '<div class="bp-callout-head"><div><div class="bp-eyebrow bp-callout-tag"><span class="bp-callout-swatch" style="background:'+catColorVar(node.cat)+'"></span>'+esc(CAT_LABEL[node.cat]||node.cat)+'</div><div class="bp-callout-title">'+esc(node.name)+'</div></div><button class="bp-x" aria-label="Close">✕</button></div>'
+    + meta
+    + '<div class="bp-callout-block"><div class="bp-callout-label">Why it\'s here</div><p class="bp-callout-text">'+esc(node.why)+'</p></div>'
+    + sizing + qhtml + '</div>';
+}
+
+function buildLegend(){
+  return '<div class="bp-legend"><span class="bp-legend-lab">Service tiers</span>'
+    + LEGEND.map(function(c){ return '<span class="bp-leg"><span class="bp-leg-dot" style="background:var(--cat-'+c[1]+')"></span>'+c[0]+'</span>'; }).join("")
+    + '</div>';
+}
+
+function buildBOM(p){
+  var items = (p.bom && p.bom.length)
+    ? p.bom
+    : p.nodes.filter(function(n){return n.type==="service";}).map(function(n){ return {name:n.name, sub:n.sub, monthlyUsd:(n.monthlyUsd||0), cat:n.cat}; });
+  var total=items.reduce(function(s,n){return s+(n.monthlyUsd||0);},0);
+  var budget=p.customer.constraints.budgetMonthlyUsd;
+  var hasBudget=(typeof budget==="number" && budget>0);
+  var over=hasBudget && total>budget;
+  var pct=hasBudget ? Math.min(100, Math.round((total/budget)*100)) : 0;
+  var rows=items.map(function(n){
+    var sw=n.cat?catColorVar(n.cat):"var(--bp-draw)";
+    return '<div class="bp-bom-row"><span class="bp-bom-swatch" style="background:'+sw+'"></span><span class="bp-bom-name">'+esc(n.name)+'</span><span class="bp-bom-cost">'+money(n.monthlyUsd||0)+'</span><span class="bp-bom-sub">'+esc(n.sub||"")+'</span></div>';
+  }).join("");
+  var budgetBlock = hasBudget
+    ? '<div class="bp-budget"><div class="bp-budget-bar"><div class="bp-budget-fill" data-pct="'+pct+'" style="width:0%; background:'+(over?"var(--bp-amber)":"var(--cat-compute)")+'"></div></div>'
+      + '<div class="bp-budget-cap"><span>Budget '+money(budget)+'</span><span class="'+(over?"bp-over":"bp-under")+'">'+(over?money(total-budget)+" over":money(budget-total)+" under")+'</span></div></div>'
+    : '<div class="bp-budget-cap" style="margin-top:11px"><span>Budget not stated in the call</span><span class="bp-faint">—</span></div>';
+  return '<div class="bp-section"><div class="bp-section-head"><span class="bp-section-num">02</span><h3>Bill of Materials</h3></div>'
+    + '<div class="bp-bom">'+rows
+    + '<div class="bp-bom-total"><span>Indicative total / month</span><span class="'+(over?"bp-over":"bp-under")+'" data-total="'+total+'">'+money(total)+'</span></div>'
++ '<div style="font-family:var(--font-m); font-size:10.5px; color:var(--bp-faint); letter-spacing:.02em; margin-top:6px; line-height:1.5;">Order-of-magnitude estimate. Validate exact pricing in the <a href="https://www.oracle.com/asean/cloud/costestimator.html" target="_blank" rel="noopener" style="color:var(--bp-draw); text-decoration:underline;">OCI Cost Estimator</a>.</div>'
+    + budgetBlock
+    + '</div></div>';
+}
+
+function buildObjections(p){
+  var items=p.objections.map(function(o){
+    var q=quoteById(p,(o.quoteRefs||[])[0]);
+    var link=q?'<button class="bp-trace-link" data-q="'+q.id+'">↳ trace to '+esc(q.speaker)+' · '+q.ts+'</button>':"";
+    return '<div class="bp-obj"><div class="bp-obj-head"><span class="bp-obj-mark">'+o.mark+'</span><span class="bp-obj-concern">'+esc(o.concern)+'</span></div><p class="bp-obj-rebuttal">'+esc(o.rebuttal)+'</p>'+link+'</div>';
+  }).join("");
+  return '<div class="bp-section"><div class="bp-section-head"><span class="bp-section-num">03</span><h3>Objection Radar</h3></div><div class="bp-obj-list">'+items+'</div></div>';
+}
+
+function buildEmail(email){
+  return '<div class="bp-section"><div class="bp-section-head"><span class="bp-section-num">04</span><h3>Follow-up Email</h3><button class="bp-copy" data-act="copy">Copy</button></div>'
+    + '<div class="bp-email"><div class="bp-email-subj"><span class="bp-email-k">Subject</span>'+esc(email.subject)+'</div><pre class="bp-email-body">'+esc(email.body)+'</pre></div></div>';
+}
+
+/* ---------- views ---------- */
+function renderInput(){
+  var chips=SAMPLES.map(function(s){
+    return '<button class="bp-sample-chip '+(state.sampleId===s.id?"on":"")+'" data-id="'+s.id+'">'+esc(s.label)+'<em>'+esc(s.domain)+'</em></button>';
+  }).join("");
+  return '<div class="bp-input-wrap">'
+    + '<header class="bp-hero"><div class="bp-brand"><img class="bp-logomark" src="logo-mark.gif" alt="" onerror="this.style.display=\'none\'" /><div class="bp-wordmark">Blueprint<span class="bp-dot">.</span></div></div>'
+    + '<h1 class="bp-tagline">From customer conversation to OCI architecture in 90 seconds.</h1>'
+    + '<div class="bp-credit">Experience layer · renders the engine\'s JSON · dummy data only</div>'
+    + '<div class="bp-feats">'
+    + '<span class="bp-feat"><span class="bp-feat-dot" style="background:var(--cat-ingest)"></span>Self-drawing diagram</span>'
+    + '<span class="bp-feat"><span class="bp-feat-dot" style="background:var(--cat-ai)"></span>Quote-traced components</span>'
+    + '<span class="bp-feat"><span class="bp-feat-dot" style="background:var(--cat-edge)"></span>Priced BOM + objections</span>'
+    + '</div></header>'
+    + '<div class="bp-card"><label class="bp-field-label">Paste discovery call transcript</label>'
+    + '<textarea class="bp-textarea" placeholder="[00:01] Customer: Our current system drops half the tracking pings…">'+esc(state.text)+'</textarea>'
+    + '<div class="bp-samples"><span class="bp-samples-label">Try a sample call</span>'+chips+'</div>'
+    + '<div class="bp-actions"><button class="bp-btn-primary" data-act="gen">Generate architecture →</button></div>'
+    + '</div></div>';
+}
+
+function renderDrafting(){
+  var steps=DRAFT_STEPS.map(function(s,i){
+    var cls=(i<state.step?"done":"")+" "+(i===state.step?"live":"");
+    var tick=i<state.step?"✓":(i===state.step?"▸":"·");
+    return '<div class="bp-draft-step '+cls+'"><span class="bp-draft-tick">'+tick+'</span>'+esc(s)+'</div>';
+  }).join("");
+  return '<div class="bp-drafting"><div class="bp-grid-bg"></div><div class="bp-draft-inner"><div class="bp-wordmark sm">Blueprint<span class="bp-dot">.</span></div><div class="bp-draft-steps">'+steps+'</div></div></div>';
+}
+
+function renderResult(){
+  var p=P();
+  var reqs=p.requirements.map(function(r){
+    return '<button class="bp-req" data-q="'+r.quoteRef+'"><span class="bp-req-id">'+r.id+'</span>'+esc(r.text)+'</button>';
+  }).join("");
+  var transcript=p.quotes.map(function(q){
+    return '<div class="bp-line" data-q="'+q.id+'"><span class="bp-line-ts">'+q.ts+'</span><span class="bp-line-sp">'+esc(q.speaker)+'</span><span class="bp-line-tx">'+esc(q.text)+'</span></div>';
+  }).join("");
+  return '<div class="bp-result"><div class="bp-grid-bg"></div>'
+    + '<header class="bp-bar"><div class="bp-brand"><img class="bp-logomark sm" src="logo-mark.gif" alt="" onerror="this.style.display=\'none\'" /><div class="bp-wordmark sm">Blueprint<span class="bp-dot">.</span></div></div>'
+    + '<div class="bp-bar-mid"><span class="bp-bar-co">'+esc(p.customer.name)+'</span><span class="bp-bar-meta">'+timelineLabel(p.customer.constraints.timelineMonths)+' · '+esc(p.customer.constraints.region)+' · '+esc(p.customer.constraints.team)+'</span></div>'
+    + '<button class="bp-btn-ghost bp-btn-walk" data-act="walk">▶ Walkthrough</button>'
+    + '<button class="bp-btn-ghost" data-act="download">Download diagram</button>'
+    + '<button class="bp-btn-ghost" data-act="reset">New call</button></header>'
+    + '<div class="bp-context"><div class="bp-eyebrow">Customer context</div><p>'+esc(p.customer.context)+'</p><div class="bp-reqs">'+reqs+'</div></div>'
+    + '<div class="bp-stage"><div class="bp-canvas">'+buildDiagram(p)+'</div>'
+    + '<div id="bp-callout-slot">'+buildCallout()+'</div></div>'
+    + buildLegend()
+    + '<div class="bp-lower"><div class="bp-lower-col">'+buildBOM(p)+buildObjections(p)+'</div>'
+    + '<div class="bp-lower-col">'+buildEmail(p.email)+'<div class="bp-section"><div class="bp-section-head"><span class="bp-section-num">05</span><h3>The Call</h3></div><div class="bp-transcript">'+transcript+'</div></div></div></div>'
+    + '</div>';
+}
+
+function render(){
+  var app=document.getElementById("app");
+  if(state.phase==="input") app.innerHTML=renderInput();
+  else if(state.phase==="drafting") app.innerHTML=renderDrafting();
+  else { app.innerHTML=renderResult(); requestAnimationFrame(animateBOM); }
+}
+
+function animateBOM(){
+  var el=document.querySelector("[data-total]");
+  if(el){
+    var target=parseInt(el.getAttribute("data-total"),10), start=performance.now(), dur=900;
+    function tick(now){ var t=Math.min(1,(now-start)/dur); var v=Math.round(target*(1-Math.pow(1-t,3))); el.textContent="$"+v.toLocaleString("en-US"); if(t<1) requestAnimationFrame(tick); }
+    requestAnimationFrame(tick);
+  }
+  var fill=document.querySelector("[data-pct]");
+  if(fill){ var pct=fill.getAttribute("data-pct"); fill.style.width="0%"; requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.width=pct+"%"; }); }); }
+}
+
+/* ---------- interactions ---------- */
+function loadSample(id){
+  for(var i=0;i<SAMPLES.length;i++){ if(SAMPLES[i].id===id){ state.sampleId=id; state.text=SAMPLES[i].transcript; break; } }
+}
+function generate(){
+  if(!state.text.trim()) loadSample(state.sampleId);
+  state.activeId=null; state.activeQuote=null; state.live=null; state.phase="drafting";
+  var transcript=state.text;
+  var dataPromise = fetch("/analyze", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({transcript:transcript}) })
+    .then(function(r){ if(!r.ok) throw new Error("status "+r.status); return r.json(); })
+    .then(function(raw){ return adaptEngineResponse(raw, transcript); })
+    .catch(function(){ return null; });   /* no backend (e.g. opened as a file) -> fall back to embedded sample */
+  runDrafting(dataPromise);
+}
+function runDrafting(dataPromise){
+  state.step=0; render();
+  DRAFT_STEPS.forEach(function(_,i){ setTimeout(function(){ state.step=i; updateDraftSteps(); }, i*560); });
+  var minWait=new Promise(function(res){ setTimeout(res, DRAFT_STEPS.length*560+350); });
+  Promise.all([ (dataPromise||Promise.resolve(null)), minWait ]).then(function(arr){
+    if(arr[0]) state.live=arr[0];   /* else leave null -> P() uses the embedded sample */
+    state.phase="result"; render();
+  });
+}
+function updateDraftSteps(){
+  var els=document.querySelectorAll(".bp-draft-step");
+  for(var i=0;i<els.length;i++){
+    els[i].classList.toggle("done", i<state.step);
+    els[i].classList.toggle("live", i===state.step);
+    var t=els[i].querySelector(".bp-draft-tick");
+    if(t) t.textContent = i<state.step?"✓":(i===state.step?"▸":"·");
+  }
+}
+function applyActive(){
+  var root=document.getElementById("app");
+  var nodes=root.querySelectorAll(".bp-node");
+  for(var i=0;i<nodes.length;i++) nodes[i].classList.toggle("active", nodes[i].getAttribute("data-id")===state.activeId);
+  var edges=root.querySelectorAll(".bp-edge");
+  for(var j=0;j<edges.length;j++){
+    var hot = state.activeId && (edges[j].getAttribute("data-from")===state.activeId || edges[j].getAttribute("data-to")===state.activeId);
+    edges[j].classList.toggle("ehot", !!hot);
+    edges[j].setAttribute("marker-end", hot?"url(#bp-arrow-hot)":"url(#bp-arrow)");
+  }
+  var flows=root.querySelectorAll(".bp-flow");
+  for(var f=0;f<flows.length;f++){
+    var fhot = state.activeId && (flows[f].getAttribute("data-from")===state.activeId || flows[f].getAttribute("data-to")===state.activeId);
+    flows[f].classList.toggle("fhot", !!fhot);
+  }
+  var slot=document.getElementById("bp-callout-slot"); if(slot) slot.innerHTML=buildCallout();
+  var lines=root.querySelectorAll(".bp-line");
+  for(var k=0;k<lines.length;k++) lines[k].classList.toggle("hot", lines[k].getAttribute("data-q")===state.activeQuote);
+  var rqs=root.querySelectorAll(".bp-req");
+  for(var m=0;m<rqs.length;m++) rqs[m].classList.toggle("on", rqs[m].getAttribute("data-q")===state.activeQuote);
+}
+function scrollToQuote(qid){ if(!qid) return; var l=document.querySelector('.bp-line[data-q="'+qid+'"]'); if(l) l.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+function selectNode(id, keepWalk){
+  if(!keepWalk) stopWalk();
+  var same=(id===state.activeId);
+  state.activeId = same?null:id;
+  var node=nodeById(P(), id);
+  state.activeQuote = same?null:((node && node.quoteRefs && node.quoteRefs[0])||null);
+  applyActive(); scrollToQuote(state.activeQuote);
+}
+function traceQuote(qid){
+  stopWalk();
+  state.activeQuote=qid;
+  var owner=null, ns=P().nodes;
+  for(var i=0;i<ns.length;i++){ if((ns[i].quoteRefs||[]).indexOf(qid)!==-1){ owner=ns[i]; break; } }
+  state.activeId=owner?owner.id:null;
+  applyActive(); scrollToQuote(qid);
+}
+function copyEmail(btn){
+  var em=P().email, txt="Subject: "+em.subject+"\n\n"+em.body;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ btn.textContent="Copied ✓"; setTimeout(function(){btn.textContent="Copy";},1800); }).catch(function(){});
+  }
+}
+function downloadSVG(){
+  var svg=document.querySelector('.bp-svg'); if(!svg) return;
+  var clone=svg.cloneNode(true); clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  var xml='<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(clone);
+  var blob=new Blob([xml],{type:'image/svg+xml'}), url=URL.createObjectURL(blob), a=document.createElement('a');
+  var nm=(P().customer&&P().customer.name?P().customer.name:'architecture').replace(/[^a-z0-9]+/gi,'-').toLowerCase();
+  a.href=url; a.download='blueprint-'+nm+'.svg'; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function walkBtn(){ return document.querySelector('[data-act="walk"]'); }
+function stopWalk(){ if(walkTimer){ clearInterval(walkTimer); walkTimer=null; var b=walkBtn(); if(b) b.textContent="▶ Walkthrough"; } }
+function toggleWalk(){
+  if(walkTimer){ stopWalk(); return; }
+  var ids=P().nodes.filter(function(n){return n.type==="service";}).map(function(n){return n.id;});
+  if(!ids.length) return;
+  walkIdx=0;
+  var b=walkBtn(); if(b) b.textContent="⏸ Pause";
+  var stepFn=function(){
+    var id=ids[walkIdx%ids.length];
+    selectNode(id, true);
+    walkIdx++;
+  };
+  stepFn();
+  walkTimer=setInterval(stepFn, 2600);
+}
+
+/* ---------- wiring (delegated, attached once) ---------- */
+(function init(){
+  var app=document.getElementById("app");
+  app.addEventListener("input", function(e){
+    if(e.target.classList && e.target.classList.contains("bp-textarea")) state.text=e.target.value;
+  });
+  app.addEventListener("click", function(e){
+    var chip=e.target.closest(".bp-sample-chip"); if(chip){ loadSample(chip.getAttribute("data-id")); render(); return; }
+    if(e.target.closest('[data-act="gen"]')){ generate(); return; }
+    if(e.target.closest('[data-act="download"]')){ downloadSVG(); return; }
+    if(e.target.closest('[data-act="walk"]')){ toggleWalk(); return; }
+    if(e.target.closest('[data-act="reset"]')){ stopWalk(); state.phase="input"; state.activeId=null; state.activeQuote=null; state.live=null; render(); return; }
+    var copyBtn=e.target.closest('[data-act="copy"]'); if(copyBtn){ copyEmail(copyBtn); return; }
+    var x=e.target.closest(".bp-x"); if(x){ stopWalk(); state.activeId=null; state.activeQuote=null; applyActive(); return; }
+    var node=e.target.closest(".bp-node"); if(node){ selectNode(node.getAttribute("data-id")); return; }
+    var req=e.target.closest(".bp-req"); if(req){ traceQuote(req.getAttribute("data-q")); return; }
+    var tl=e.target.closest(".bp-trace-link"); if(tl){ traceQuote(tl.getAttribute("data-q")); return; }
+    var line=e.target.closest(".bp-line"); if(line){ traceQuote(line.getAttribute("data-q")); return; }
+  });
+  app.addEventListener("keydown", function(e){
+    var n=e.target.closest ? e.target.closest(".bp-node") : null;
+    if(n && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); selectNode(n.getAttribute("data-id")); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
