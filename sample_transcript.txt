@@ -1,0 +1,25 @@
+DISCOVERY CALL — VietHaul Logistics Co. (fictional, dummy data)
+Attendees: Minh (CTO, VietHaul), Linh (Head of Ops, VietHaul), Oracle CE
+Duration: 28 min
+
+[00:02] CE: Thanks for the time. Maybe start with what's driving the project?
+
+[00:04] Minh: Sure. We run about two thousand trucks across Vietnam. Every truck pings its position every thirty seconds and our current system just drops half of it. It's an on-prem setup from 2017 and it simply can't keep up anymore.
+
+[00:06] Linh: From the operations side, the bigger pain is routing. Fuel is our largest cost line. If we could shave even five percent off fuel costs with better routing, that pays for the whole project.
+
+[00:09] CE: Who consumes the tracking data today?
+
+[00:10] Linh: Mostly our dispatch team. But honestly, our customers call us asking where their cargo is — they should just be able to see it. We promised a portal two years ago and never delivered.
+
+[00:13] Minh: One hard constraint. Regulators are clear, the operational data has to stay in-country. That killed our last cloud evaluation because the vendor couldn't commit.
+
+[00:16] CE: Timeline expectations?
+
+[00:17] Minh: Board wants something visible in six months. Not everything — but tracking ingestion fixed and a basic customer portal live.
+
+[00:20] Linh: And we have two data engineers, that's it. Whatever we pick can't need an army to run it.
+
+[00:24] Minh: Budget-wise we're thinking around three thousand US a month for infrastructure at steady state. Some flexibility if the routing savings are provable.
+
+[00:27] CE: Very clear. I'll come back with a draft architecture and indicative costs this week.
